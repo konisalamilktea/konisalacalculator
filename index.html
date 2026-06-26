@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>🧋 Bubble Tea Supply Calculator</title>
+<link href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800;900&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #0F0720;
+    --surface: #1C0E35;
+    --card: #251548;
+    --card-hover: #2E1A58;
+    --border: rgba(201,184,255,0.15);
+    --purple: #C9B8FF;
+    --purple-dim: rgba(201,184,255,0.6);
+    --mint: #7FFFD4;
+    --coral: #FF6B8A;
+    --gold: #FFD166;
+    --text: #F5F0FF;
+    --text-muted: rgba(245,240,255,0.55);
+    --radius: 16px;
+    --radius-sm: 10px;
+  }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* BUBBLE BACKGROUND */
+  .bubbles {
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    z-index: 0;
+    overflow: hidden;
+  }
+  .bubble {
+    position: absolute;
+    border-radius: 50%;
+    opacity: 0;
+    animation: floatUp linear infinite;
+  }
+  @keyframes floatUp {
+    0%   { transform: translateY(100vh) scale(0.6); opacity: 0; }
+    10%  { opacity: 0.25; }
+    90%  { opacity: 0.15; }
+    100% { transform: translateY(-120px) scale(1.1); opacity: 0; }
+  }
+
+  /* LAYOUT */
+  .wrapper {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 20px 60px;
+  }
+
+  /* HEADER */
+  header {
+    text-align: center;
+    padding: 52px 20px 36px;
+  }
+  .header-badge {
+    display: inline-block;
+    font-family: 'Nunito', sans-serif;
+    font-size: 12px;
+    font-weight: 800;
+    letter-spacing: 2.5px;
+    text-transform: uppercase;
+    color: var(--purple);
+    background: rgba(201,184,255,0.12);
+    border: 1px solid rgba(201,184,255,0.25);
+    border-radius: 100px;
+    padding: 5px 16px;
+    margin-bottom: 18px;
+  }
+  header h1 {
+    font-family: 'Nunito', sans-serif;
+    font-size: clamp(32px, 5vw, 56px);
+    font-weight: 900;
+    letter-spacing: -1px;
+    line-height: 1.1;
+    background: linear-gradient(135deg, #fff 0%, var(--purple) 60%, var(--mint) 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+  header p {
+    margin-top: 12px;
+    color: var(--text-muted);
+    font-size: 15px;
+    font-weight: 400;
+  }
+
+  /* MAIN GRID */
+  .main-grid {
+    display: grid;
+    grid-template-columns: 1fr 320px;
+    gap: 24px;
+    align-items: start;
+  }
+  @media (max-width: 800px) {
+    .main-grid { grid-template-columns: 1fr; }
+    .sticky-panel { position: static !important; }
+  }
+
+  /* CATEGORY CARDS */
+  .category {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    overflow: hidden;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .category:hover { border-color: rgba(201,184,255,0.3); }
+
+  .cat-header {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 16px 20px;
+    cursor: pointer;
+    user-select: none;
+    background: transparent;
+    border: none;
+    width: 100%;
+    color: var(--text);
+  }
+  .cat-icon {
+    width: 36px; height: 36px;
+    border-radius: 10px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 18px;
+    flex-shrink: 0;
+  }
+  .cat-title {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+    letter-spacing: 0.3px;
+    text-align: left;
+    flex: 1;
+  }
+  .cat-subtotal {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 14px;
+    color: var(--mint);
+  }
+  .cat-chevron {
+    font-size: 12px;
+    color: var(--text-muted);
+    transition: transform 0.25s;
+  }
+  .category.open .cat-chevron { transform: rotate(180deg); }
+
+  .cat-items {
+    display: none;
+    padding: 0 12px 14px;
+    border-top: 1px solid var(--border);
+  }
+  .category.open .cat-items { display: block; }
+
+  .item-row {
+    display: grid;
+    grid-template-columns: 1fr auto auto;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 8px;
+    border-radius: var(--radius-sm);
+    transition: background 0.15s;
+  }
+  .item-row:hover { background: rgba(201,184,255,0.05); }
+
+  .item-name {
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .item-meta {
+    font-size: 11px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+  .item-price {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    color: var(--purple);
+    white-space: nowrap;
+    text-align: right;
+    min-width: 60px;
+  }
+
+  /* QTY SPINNER */
+  .qty-control {
+    display: flex;
+    align-items: center;
+    gap: 0;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 100px;
+    overflow: hidden;
+    flex-shrink: 0;
+  }
+  .qty-btn {
+    background: transparent;
+    border: none;
+    color: var(--purple);
+    width: 30px; height: 30px;
+    cursor: pointer;
+    font-size: 16px;
+    font-weight: 700;
+    display: flex; align-items: center; justify-content: center;
+    transition: background 0.15s;
+    flex-shrink: 0;
+  }
+  .qty-btn:hover { background: rgba(201,184,255,0.12); }
+  .qty-input {
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    width: 34px;
+    text-align: center;
+    -moz-appearance: textfield;
+    outline: none;
+  }
+  .qty-input::-webkit-outer-spin-button,
+  .qty-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  /* STICKY PANEL */
+  .sticky-panel {
+    position: sticky;
+    top: 24px;
+  }
+
+  .summary-card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 24px;
+    margin-bottom: 16px;
+  }
+  .summary-card h2 {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 18px;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .summary-line {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 8px;
+    padding: 5px 0;
+  }
+  .summary-line .label {
+    font-size: 13px;
+    color: var(--text-muted);
+    flex: 1;
+  }
+  .summary-line .value {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    text-align: right;
+  }
+  .summary-line .value.mint { color: var(--mint); }
+
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 14px 0;
+  }
+
+  .total-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 6px;
+  }
+  .total-label {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 15px;
+  }
+  .total-value {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 900;
+    font-size: 26px;
+    color: var(--mint);
+    letter-spacing: -0.5px;
+  }
+
+  /* SHIPPING EDITOR */
+  .shipping-card {
+    background: var(--card);
+    border: 1px solid rgba(255,107,138,0.3);
+    border-radius: var(--radius);
+    padding: 20px 24px;
+    margin-bottom: 16px;
+  }
+  .shipping-card h3 {
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 14px;
+    color: var(--coral);
+    display: flex; align-items: center; gap: 6px;
+    margin-bottom: 14px;
+  }
+  .shipping-input-wrap {
+    display: flex;
+    align-items: center;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+  .shipping-input-wrap:focus-within { border-color: var(--coral); }
+  .shipping-prefix {
+    padding: 0 12px;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 15px;
+    color: var(--coral);
+    background: rgba(255,107,138,0.1);
+    height: 44px;
+    display: flex; align-items: center;
+    border-right: 1px solid var(--border);
+    user-select: none;
+  }
+  .shipping-input {
+    flex: 1;
+    background: transparent;
+    border: none;
+    color: var(--text);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 16px;
+    padding: 0 14px;
+    height: 44px;
+    outline: none;
+    -moz-appearance: textfield;
+  }
+  .shipping-input::-webkit-outer-spin-button,
+  .shipping-input::-webkit-inner-spin-button { -webkit-appearance: none; }
+
+  .shipping-presets {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-top: 10px;
+  }
+  .preset-btn {
+    background: rgba(255,107,138,0.1);
+    border: 1px solid rgba(255,107,138,0.25);
+    border-radius: 100px;
+    color: var(--coral);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 11px;
+    padding: 4px 10px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .preset-btn:hover, .preset-btn.active {
+    background: var(--coral);
+    color: #fff;
+    border-color: var(--coral);
+  }
+
+  /* CLEAR BTN */
+  .clear-btn {
+    width: 100%;
+    background: transparent;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    color: var(--text-muted);
+    font-family: 'Nunito', sans-serif;
+    font-weight: 700;
+    font-size: 13px;
+    padding: 11px;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .clear-btn:hover {
+    border-color: var(--coral);
+    color: var(--coral);
+    background: rgba(255,107,138,0.06);
+  }
+
+  /* ITEM COUNT BADGE */
+  .item-count {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--coral);
+    color: #fff;
+    font-family: 'Nunito', sans-serif;
+    font-weight: 800;
+    font-size: 10px;
+    width: 18px; height: 18px;
+    border-radius: 50%;
+    margin-left: 6px;
+  }
+
+  /* EMPTY STATE */
+  .empty-note {
+    text-align: center;
+    padding: 20px 0 10px;
+    color: var(--text-muted);
+    font-size: 13px;
+  }
+  .empty-note span { font-size: 28px; display: block; margin-bottom: 8px; }
+
+  /* CATEGORY COLOR ACCENTS */
+  .c-purple  { background: rgba(201,184,255,0.15); }
+  .c-mint    { background: rgba(127,255,212,0.15); }
+  .c-coral   { background: rgba(255,107,138,0.15); }
+  .c-gold    { background: rgba(255,209,102,0.15); }
+  .c-blue    { background: rgba(100,180,255,0.15); }
+  .c-pink    { background: rgba(255,180,220,0.15); }
+  .c-green   { background: rgba(100,220,160,0.15); }
+  .c-orange  { background: rgba(255,165,80,0.15); }
+  .c-sky     { background: rgba(130,200,255,0.15); }
+  .c-rose    { background: rgba(255,140,160,0.15); }
+  .c-lime    { background: rgba(180,255,130,0.15); }
+  .c-lavender{ background: rgba(220,180,255,0.15); }
+  .c-teal    { background: rgba(80,220,200,0.15); }
+
+  .scroll-top {
+    position: fixed;
+    bottom: 28px; right: 28px;
+    background: var(--purple);
+    color: #1A0A2E;
+    border: none;
+    border-radius: 50%;
+    width: 42px; height: 42px;
+    font-size: 18px;
+    cursor: pointer;
+    display: none;
+    align-items: center; justify-content: center;
+    box-shadow: 0 4px 20px rgba(201,184,255,0.35);
+    z-index: 10;
+    transition: transform 0.2s;
+  }
+  .scroll-top:hover { transform: translateY(-3px); }
+  .scroll-top.show { display: flex; }
+</style>
+</head>
+<body>
+
+<!-- Floating bubbles -->
+<div class="bubbles" id="bubbles"></div>
+
+<div class="wrapper">
+  <header>
+    <div class="header-badge">🧋 Supply Calculator</div>
+    <h1>Bubble Tea Ingredients</h1>
+    <p>Add quantities, set your shipping fee, and get your order total instantly.</p>
+  </header>
+
+  <div class="main-grid">
+    <!-- LEFT: Items -->
+    <div id="categories-container"></div>
+
+    <!-- RIGHT: Summary -->
+    <div class="sticky-panel">
+
+      <!-- Shipping Fee Editor -->
+      <div class="shipping-card">
+        <h3>🚚 Shipping Fee</h3>
+        <div class="shipping-input-wrap">
+          <div class="shipping-prefix">₱</div>
+          <input class="shipping-input" type="number" id="shippingFee" value="150" min="0" step="10" placeholder="0">
+        </div>
+        <div class="shipping-presets">
+          <button class="preset-btn" onclick="setShipping(0)">Free</button>
+          <button class="preset-btn" onclick="setShipping(100)">₱100</button>
+          <button class="preset-btn active" onclick="setShipping(150)">₱150</button>
+          <button class="preset-btn" onclick="setShipping(200)">₱200</button>
+          <button class="preset-btn" onclick="setShipping(300)">₱300</button>
+        </div>
+      </div>
+
+      <!-- Order Summary -->
+      <div class="summary-card">
+        <h2>📋 Order Summary <span id="itemCountBadge" class="item-count" style="display:none">0</span></h2>
+        <div id="summaryLines">
+          <div class="empty-note"><span>🧋</span>Add items to see your order summary.</div>
+        </div>
+        <div class="divider"></div>
+        <div class="summary-line">
+          <span class="label">Subtotal</span>
+          <span class="value" id="subtotalDisplay">₱0.00</span>
+        </div>
+        <div class="summary-line">
+          <span class="label">Shipping</span>
+          <span class="value" style="color:var(--coral)" id="shippingDisplay">₱150.00</span>
+        </div>
+        <div class="divider"></div>
+        <div class="total-row">
+          <span class="total-label">Total</span>
+          <span class="total-value" id="totalDisplay">₱0.00</span>
+        </div>
+      </div>
+
+      <button class="clear-btn" onclick="clearAll()">✕ Clear All Items</button>
+    </div>
+  </div>
+</div>
+
+<button class="scroll-top" id="scrollTop" onclick="window.scrollTo({top:0,behavior:'smooth'})">↑</button>
+
+<script>
+const CATALOG = [
+  {
+    id: 'creamer', icon: '🥛', label: 'Creamer', color: 'c-purple',
+    items: [
+      { id: 'creamer_tp', name: 'CREAMER T&P', meta: '25 KG', price: 2950 },
+    ]
+  },
+  {
+    id: 'fructose', icon: '🍯', label: 'Fructose', color: 'c-gold',
+    items: [
+      { id: 'ctea_fructose', name: 'CTEA FRUCTOSE', meta: '25 KG / Gallon', price: 1280 },
+    ]
+  },
+  {
+    id: 'pearl', icon: '⚫', label: 'Pearl', color: 'c-mint',
+    items: [
+      { id: 'ersao_plain', name: 'ERSAO PLAIN', meta: '1 KG', price: 83 },
+    ]
+  },
+  {
+    id: 'tea', icon: '🍵', label: 'Tea', color: 'c-green',
+    items: [
+      { id: 'casa_black_tea', name: 'CASA BLACK TEA LEAVES', meta: '600 G', price: 215 },
+    ]
+  },
+  {
+    id: 'addons', icon: '✨', label: 'Add Ons', color: 'c-pink',
+    items: [
+      { id: 'strawberry_jam', name: 'STRAWBERRY JAM (DOKING)', meta: '3 KG', price: 275 },
+      { id: 'blueberry_jam',  name: 'BLUEBERRY JAM (DOKING)',  meta: '3 KG', price: 275 },
+      { id: 'mango_jam',      name: 'MANGO JAM (DOKING)',      meta: '3 KG', price: 275 },
+      { id: 'nata_de_coco',   name: 'MILIN NATA DE COCO',      meta: '2.5 KG', price: 210 },
+      { id: 'coffee_jelly',   name: 'COFFEE JELLY (GUANCUN)',   meta: '2.5 KG', price: 350 },
+      { id: 'nutella',        name: 'NUTELLA',                  meta: '3 KG',   price: 1890 },
+      { id: 'crushed_oreo',   name: 'CRUSHED OREO',             meta: '454 G',  price: 195 },
+      { id: 'crushed_graham', name: 'CRUSHED GRAHAM (M.Y SAN)', meta: '1 KG',   price: 210 },
+      { id: 'biscoff',        name: 'BISCOFF SPREAD SMOOTH',    meta: '400 G',  price: 355 },
+    ]
+  },
+  {
+    id: 'fullcream', icon: '🥛', label: 'Full Cream Milk', color: 'c-blue',
+    items: [
+      { id: 'emborg',     name: 'EMBORG',     meta: '1 L', price: 80 },
+      { id: 'conaprole',  name: 'CONAPROLE',  meta: '1 L', price: 85 },
+    ]
+  },
+  {
+    id: 'whipping', icon: '🍦', label: 'Whipping (Liquid)', color: 'c-lavender',
+    items: [
+      { id: 'vivo_cream', name: 'VIVO CREAM MILK (WHIPPING)', meta: '1 L', price: 200 },
+    ]
+  },
+  {
+    id: 'syrup', icon: '🍶', label: 'Milim Syrup', color: 'c-orange',
+    items: [
+      { id: 'brown_sugar', name: 'BROWN SUGAR', meta: '1.3 KG', price: 190 },
+    ]
+  },
+  {
+    id: 'casa_powder', icon: '🌟', label: 'Casa Brand Powder', color: 'c-teal',
+    items: [
+      { id: 'okinawa',     name: 'OKINAWA',     meta: '1 KG', price: 310 },
+      { id: 'taro',        name: 'TARO',         meta: '1 KG', price: 290 },
+      { id: 'wintermelon', name: 'WINTERMELON',  meta: '1 KG', price: 305 },
+    ]
+  },
+  {
+    id: 'primera', icon: '🔮', label: 'Primera', color: 'c-rose',
+    items: [
+      { id: 'dark_choco',    name: 'DARK CHOCO',       meta: '1 KG', price: 267 },
+      { id: 'mango_powder',  name: 'MANGO POWDER',     meta: '1 KG', price: 236 },
+      { id: 'straw_powder',  name: 'STRAWBERRY POWDER',meta: '1 KG', price: 215 },
+    ]
+  },
+  {
+    id: 'topc', icon: '💜', label: 'Powder Flavor TOPC', color: 'c-purple',
+    items: [
+      { id: 'avocado',       name: 'AVOCADO',        meta: '1 KG', price: 335 },
+      { id: 'choco_hazelnut',name: 'CHOCO HAZELNUT', meta: '1 KG', price: 395 },
+    ]
+  },
+  {
+    id: 'milkteamate', icon: '🧁', label: 'Milkteamate Powder', color: 'c-lime',
+    items: [
+      { id: 'korean_banana', name: 'KOREAN BANANA POWDER',           meta: '1 KG', price: 260 },
+      { id: 'rocksalt',      name: 'ROCKSALT & CREMECHEESE POWDER',  meta: '1 KG', price: 460 },
+    ]
+  },
+  {
+    id: 'cups', icon: '🥤', label: 'Cups', color: 'c-sky',
+    items: [
+      { id: 'y_cup', name: 'Y CUP 700CC / 22OZ', meta: '100 PCS', price: 175 },
+    ]
+  },
+  {
+    id: 'sealfilm', icon: '🎞️', label: 'Sealing Film', color: 'c-mint',
+    items: [
+      { id: 'sealing_film', name: 'SEALING FILM WITH DESIGN 3000s', meta: '1 Roll', price: 430 },
+    ]
+  },
+  {
+    id: 'straw', icon: '🥢', label: 'Straw', color: 'c-gold',
+    items: [
+      { id: 'boba_straw', name: 'INDIVIDUAL BOBA STRAW 21CM CLEAR', meta: '100 PCS', price: 50 },
+    ]
+  },
+  {
+    id: 'plastic', icon: '🛍️', label: 'Take Out Plastic', color: 'c-coral',
+    items: [
+      { id: 'single_bag', name: 'SINGLE PLASTIC BAG',  meta: '100 PCS', price: 0.5 },
+      { id: 'double_bag', name: 'DOUBLE PLASTIC BAG',  meta: '100 PCS', price: 0.6 },
+    ]
+  },
+  {
+    id: 'equipment', icon: '🔧', label: 'Equipment', color: 'c-blue',
+    items: [
+      { id: 'shaker', name: 'SHAKER 1000CC', meta: 'per unit', price: 140 },
+    ]
+  },
+];
+
+// State
+const quantities = {};
+
+function fmt(n) {
+  return '₱' + n.toLocaleString('en-PH', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+}
+
+function getShipping() {
+  return parseFloat(document.getElementById('shippingFee').value) || 0;
+}
+
+function buildUI() {
+  const container = document.getElementById('categories-container');
+  container.innerHTML = '';
+
+  CATALOG.forEach(cat => {
+    const div = document.createElement('div');
+    div.className = 'category open';
+    div.id = 'cat_' + cat.id;
+
+    const header = document.createElement('button');
+    header.className = 'cat-header';
+    header.innerHTML = `
+      <div class="cat-icon ${cat.color}">${cat.icon}</div>
+      <span class="cat-title">${cat.label}</span>
+      <span class="cat-subtotal" id="sub_${cat.id}"></span>
+      <span class="cat-chevron">▼</span>
+    `;
+    header.addEventListener('click', () => {
+      div.classList.toggle('open');
+    });
+
+    const itemsDiv = document.createElement('div');
+    itemsDiv.className = 'cat-items';
+
+    cat.items.forEach(item => {
+      quantities[item.id] = quantities[item.id] || 0;
+
+      const row = document.createElement('div');
+      row.className = 'item-row';
+      row.innerHTML = `
+        <div>
+          <div class="item-name">${item.name}</div>
+          <div class="item-meta">${item.meta} &nbsp;·&nbsp; ${fmt(item.price)}</div>
+        </div>
+        <div class="item-price" id="price_${item.id}">${fmt(0)}</div>
+        <div class="qty-control">
+          <button class="qty-btn" data-id="${item.id}" data-delta="-1">−</button>
+          <input class="qty-input" type="number" id="qty_${item.id}" value="0" min="0">
+          <button class="qty-btn" data-id="${item.id}" data-delta="1">+</button>
+        </div>
+      `;
+      itemsDiv.appendChild(row);
+    });
+
+    div.appendChild(header);
+    div.appendChild(itemsDiv);
+    container.appendChild(div);
+  });
+
+  // Events
+  document.querySelectorAll('.qty-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const id = btn.dataset.id;
+      const delta = parseInt(btn.dataset.delta);
+      quantities[id] = Math.max(0, (quantities[id] || 0) + delta);
+      document.getElementById('qty_' + id).value = quantities[id];
+      recalc();
+    });
+  });
+
+  document.querySelectorAll('.qty-input').forEach(input => {
+    input.addEventListener('input', () => {
+      const id = input.id.replace('qty_', '');
+      quantities[id] = Math.max(0, parseInt(input.value) || 0);
+      input.value = quantities[id];
+      recalc();
+    });
+  });
+}
+
+function recalc() {
+  let subtotal = 0;
+  let totalItems = 0;
+
+  CATALOG.forEach(cat => {
+    let catSub = 0;
+    cat.items.forEach(item => {
+      const qty = quantities[item.id] || 0;
+      const lineTotal = qty * item.price;
+      catSub += lineTotal;
+      subtotal += lineTotal;
+      if (qty > 0) totalItems++;
+      const priceEl = document.getElementById('price_' + item.id);
+      if (priceEl) priceEl.textContent = lineTotal > 0 ? fmt(lineTotal) : fmt(0);
+      if (priceEl) priceEl.style.color = lineTotal > 0 ? 'var(--gold)' : 'var(--text-muted)';
+    });
+    const subEl = document.getElementById('sub_' + cat.id);
+    if (subEl) {
+      subEl.textContent = catSub > 0 ? fmt(catSub) : '';
+    }
+  });
+
+  const shipping = getShipping();
+  const total = subtotal + shipping;
+
+  document.getElementById('subtotalDisplay').textContent = fmt(subtotal);
+  document.getElementById('shippingDisplay').textContent = fmt(shipping);
+  document.getElementById('totalDisplay').textContent = fmt(total);
+
+  // Badge
+  const badge = document.getElementById('itemCountBadge');
+  if (totalItems > 0) {
+    badge.textContent = totalItems;
+    badge.style.display = 'inline-flex';
+  } else {
+    badge.style.display = 'none';
+  }
+
+  // Summary lines
+  buildSummaryLines(subtotal);
+}
+
+function buildSummaryLines(subtotal) {
+  const lines = [];
+  CATALOG.forEach(cat => {
+    cat.items.forEach(item => {
+      const qty = quantities[item.id] || 0;
+      if (qty > 0) {
+        lines.push({ name: item.name, meta: item.meta, qty, price: item.price, total: qty * item.price });
+      }
+    });
+  });
+
+  const container = document.getElementById('summaryLines');
+  if (lines.length === 0) {
+    container.innerHTML = '<div class="empty-note"><span>🧋</span>Add items to see your order summary.</div>';
+    return;
+  }
+
+  container.innerHTML = lines.map(l => `
+    <div class="summary-line">
+      <span class="label" style="font-size:12px;line-height:1.4">${l.name}<br><span style="color:var(--text-muted);font-size:10px">${l.meta} × ${l.qty}</span></span>
+      <span class="value mint" style="font-size:12px">${fmt(l.total)}</span>
+    </div>
+  `).join('');
+}
+
+function setShipping(val) {
+  document.getElementById('shippingFee').value = val;
+  document.querySelectorAll('.preset-btn').forEach(b => {
+    b.classList.toggle('active', parseInt(b.textContent.replace(/[^\d]/g,'')) === val || (val === 0 && b.textContent === 'Free'));
+  });
+  recalc();
+}
+
+function clearAll() {
+  CATALOG.forEach(cat => {
+    cat.items.forEach(item => {
+      quantities[item.id] = 0;
+      const inp = document.getElementById('qty_' + item.id);
+      if (inp) inp.value = 0;
+    });
+  });
+  recalc();
+}
+
+// Bubbles
+function createBubbles() {
+  const container = document.getElementById('bubbles');
+  const colors = ['#C9B8FF','#7FFFD4','#FF6B8A','#FFD166','#64B4FF'];
+  for (let i = 0; i < 22; i++) {
+    const b = document.createElement('div');
+    b.className = 'bubble';
+    const size = 12 + Math.random() * 28;
+    const color = colors[Math.floor(Math.random() * colors.length)];
+    b.style.cssText = `
+      width:${size}px;height:${size}px;
+      left:${Math.random()*100}%;
+      bottom:-${size}px;
+      background:${color};
+      animation-duration:${8+Math.random()*14}s;
+      animation-delay:${Math.random()*12}s;
+    `;
+    container.appendChild(b);
+  }
+}
+
+// Scroll top
+window.addEventListener('scroll', () => {
+  document.getElementById('scrollTop').classList.toggle('show', window.scrollY > 300);
+});
+
+// Shipping input live
+document.getElementById('shippingFee').addEventListener('input', () => {
+  document.querySelectorAll('.preset-btn').forEach(b => b.classList.remove('active'));
+  recalc();
+});
+
+createBubbles();
+buildUI();
+recalc();
+</script>
+</body>
+</html>
